@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>👻 GHOST – Luxury Signal Analyzer</title>
+<style>
+  :root{
+    --bg:#0b0e14; --ink:#e5e7eb; --muted:#a5b4fc; --card:#0f1220;
+    --edge:#1f2a44; --accent:#a78bfa; --glow1:#7c3aed; --glow2:#22d3ee; --ok:#34d399; --mid:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 800px at 100% 0%, rgba(34,211,238,0.08), transparent 60%),
+      radial-gradient(1000px 700px at 0% 100%, rgba(124,58,237,0.08), transparent 60%),
+      linear-gradient(180deg, #0a0c13 0%, #0b0e14 100%);
+    color:var(--ink); font:15px/1.5 ui-sans-serif,system-ui,Segoe UI,Roboto,Ubuntu,Arial;
+    letter-spacing:.2px;
+  }
+  .wrap{max-width:980px;margin:22px auto;padding:0 16px}
+  header{display:flex;align-items:center;justify-content:space-between;margin:16px 0 18px}
+  h1{margin:0;font-size:20px;font-weight:700;color:#e9d5ff;display:flex;gap:10px;align-items:center}
+  .tag{font-size:12px;color:#a5b4fc;background:#0b1022;border:1px solid #232b49;padding:3px 8px;border-radius:999px}
+  .card{
+    background:linear-gradient(180deg,rgba(20,24,45,.7),rgba(12,15,28,.7));
+    border:1px solid var(--edge);
+    border-radius:18px; padding:16px; box-shadow:
+      0 0 0 1px rgba(124,58,237,.15) inset,
+      0 25px 60px rgba(0,0,0,.45),
+      0 10px 30px rgba(34,211,238,.12);
+  }
+  .grid{display:grid;gap:16px}
+  @media(min-width:900px){ .grid{grid-template-columns:1.2fr .8fr} }
+
+  textarea, input, select, button{
+    width:100%; background:#0b1022; color:var(--ink); border:1px solid #263055;
+    border-radius:12px; padding:12px 12px; outline:none; transition:.2s;
+  }
+  textarea{min-height:160px; resize:vertical}
+  textarea:focus, input:focus{border-color:#445bff; box-shadow:0 0 0 3px rgba(68,91,255,.15)}
+  label{font-size:12px;color:#c7cbe8;display:block;margin-bottom:6px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{
+    background:linear-gradient(135deg, rgba(124,58,237,.95), rgba(34,211,238,.95));
+    border:none; color:white; font-weight:700; letter-spacing:.3px; cursor:pointer;
+    border-radius:14px; padding:12px 14px; box-shadow:0 12px 24px rgba(124,58,237,.25), 0 8px 24px rgba(34,211,238,.18);
+  }
+  .btn:disabled{opacity:.45; filter:saturate(.4); cursor:not-allowed}
+  .btn-ghost{
+    background:#0b1022; border:1px solid #2a3561; color:#cbd5ff; font-weight:600;
+  }
+  .pill{padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid #2a3561;background:#0b1022;color:#bcd1ff}
+  .hint{font-size:12px;color:#94a3b8;margin-top:8px}
+  .signals{margin-top:12px; display:grid; gap:10px}
+  .sig{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:12px 14px; border:1px solid #263055; border-radius:14px; background:
+      linear-gradient(180deg, rgba(15,20,40,.75), rgba(9,12,24,.75));
+    box-shadow:0 8px 24px rgba(0,0,0,.25), inset 0 0 0 1px rgba(124,58,237,.08);
+  }
+  .sig .left{display:flex; gap:10px; align-items:center}
+  .sig .num{
+    width:34px;height:34px;border-radius:10px; display:grid; place-items:center; font-weight:800;
+    background:linear-gradient(160deg, rgba(124,58,237,.22), rgba(34,211,238,.18));
+    color:#e9d5ff; border:1px solid #3b2d71;
+  }
+  .sig .time{font-size:16px;font-weight:700;color:#e5e7eb}
+  .sig .odds{font-size:13px;color:#cbd5ff}
+  .badge{font-size:11px;border-radius:999px;padding:5px 10px;border:1px solid transparent}
+  .safe{color:#052; background:rgba(52,211,153,.18); border-color:rgba(52,211,153,.35)}
+  .mid{ color:#3b2500; background:rgba(245,158,11,.18); border-color:rgba(245,158,11,.35)}
+  .copy{padding:8px 12px;border-radius:12px;border:1px solid #2a3561;background:#0b1022;color:#cbd5ff;cursor:pointer}
+  .footer{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .kbd{font:12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; background:#0b1022; padding:4px 8px; border:1px solid #263055; border-radius:8px; color:#9fb4ff}
+  .error{color:#fecaca; font-size:12px; margin-top:6px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>👻 GHOST – Luxury Signal Analyzer <span class="tag">Minutes Mode (no seconds)</span></h1>
+      <div class="pill">App Rule: <strong>Upload last hour highs → then Generate</strong></div>
+    </header>
+
+    <div class="grid">
+      <!-- INPUT CARD -->
+      <div class="card">
+        <label for="data">📝 Enter last hour HIGH odds (time + odd)</label>
+        <textarea id="data" placeholder="Format (one per line)
+13:13 83.91
+13:18 20.13
+13:33 19.97
+13:42 12.41
+13:43 70.18
+13:47 183.22
+13:56 31.09"></textarea>
+
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label for="nextHour">Target hour (for signals)</label>
+            <input id="nextHour" type="time" value="14:00" />
+          </div>
+          <div>
+            <label for="count">How many signals</label>
+            <select id="count">
+              <option>10</option>
+              <option selected>15</option>
+              <option>20</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label for="mode">Gap Profile</label>
+            <select id="mode">
+              <option value="balanced" selected>Balanced (default)</option>
+              <option value="aggressive">Aggressive (more mids)</option>
+              <option value="conservative">Conservative (more safe)</option>
+            </select>
+          </div>
+          <div>
+            <label for="dup">Merge signals within (minutes)</label>
+            <select id="dup">
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="footer">
+          <button id="uploadBtn" class="btn">⬆️ Upload Data</button>
+          <button id="genBtn" class="btn-ghost" disabled>⚡ Generate Signals</button>
+          <span class="hint">Tip: Use <span class="kbd">HH:MM</span> time and <span class="kbd">odd</span> (e.g., <span class="kbd">13:56 31.09</span>).</span>
+          <div id="error" class="error"></div>
+        </div>
+      </div>
+
+      <!-- OUTPUT CARD -->
+      <div class="card">
+        <label>📡 Generated Signals</label>
+        <div id="signals" class="signals"></div>
+        <div class="footer">
+          <button id="copyBtn" class="copy">📋 Copy All</button>
+          <span class="hint">Format: <b>Signal N – HH:MM – odds – tag</b></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const txt = document.getElementById('data');
+  const nextHour = document.getElementById('nextHour');
+  const genBtn = document.getElementById('genBtn');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const countSel = document.getElementById('count');
+  const modeSel = document.getElementById('mode');
+  const mergeSel = document.getElementById('dup');
+  const out = document.getElementById('signals');
+  const err = document.getElementById('error');
+  const copyBtn = document.getElementById('copyBtn');
+
+  let uploaded = false;
+  let bases = []; // [{time:"13:56", odd:31.09, minutesFrom:13*60+56}]
+
+  // Parse HH:MM to minutes from midnight
+  function toMin(hhmm){
+    const [h,m] = hhmm.split(':').map(x=>parseInt(x,10));
+    return h*60 + m;
+  }
+  function toHHMM(min){
+    min = (min + 24*60) % (24*60);
+    const h = Math.floor(min/60), m = min%60;
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  }
+
+  function parseData(raw){
+    const lines = raw.split('\n').map(s=>s.trim()).filter(Boolean);
+    const arr=[];
+    for(const ln of lines){
+      const m = ln.match(/^(\d{1,2}:\d{2})\s+([0-9]+(?:\.[0-9]+)?)$/);
+      if(!m) continue;
+      const time = m[1];
+      const odd = parseFloat(m[2]);
+      arr.push({time, odd, tmin: toMin(time)});
+    }
+    // sort by time (oldest -> newest)
+    arr.sort((a,b)=>a.tmin-b.tmin);
+    return arr;
+  }
+
+  // Gap table (in minutes) by odd band
+  function gapsFor(odd, mode){
+    // base ranges
+    let r=[];
+    if(odd >= 100){ r=[15,20]; }
+    else if(odd >= 70){ r=[10,15]; }
+    else if(odd >= 30){ r=[7,10]; }
+    else if(odd >= 20){ r=[5,7]; }
+    else if(odd >= 10){ r=[3,4]; }
+    else { r=[2,3]; }
+
+    // mode adjustments
+    if(mode==='aggressive'){ r=[r[0]-1, r[1]-1]; }
+    if(mode==='conservative'){ r=[r[0]+1, r[1]+1]; }
+    // clamp
+    r = r.map(x=>Math.max(1, x));
+    return r;
+  }
+
+  function tagFor(odd){
+    if(odd>=20) return 'mid'; // chasing bigger
+    return 'safe';
+  }
+
+  function generateSignals(){
+    if(!uploaded || bases.length===0){
+      err.textContent='⚠️ Please upload last hour highs first.';
+      return;
+    }
+    err.textContent='';
+    const want = parseInt(countSel.value,10);
+    const mode = modeSel.value;
+    const mergeWithin = parseInt(mergeSel.value,10);
+    const baseNextStart = toMin(nextHour.value); // start minute of target hour
+
+    // Build candidate signals from all bases by adding gap min/max
+    let cands=[];
+    for(const b of bases){
+      const [g1,g2] = gapsFor(b.odd, mode);
+      // propose 2–3 candidates per base (min, mid, max of range)
+      const mid = Math.round((g1+g2)/2);
+      const offs = Array.from(new Set([g1, mid, g2]));
+      for(const g of offs){
+        const t = b.tmin + g; // minute index in same day
+        if(t < baseNextStart || t >= baseNextStart+60){ // only target hour
+          // also consider if base was late previous hour & gap spills into target
+          if(!(t>=baseNextStart && t<baseNextStart+60)) continue;
+        }
+        cands.push({
+          hhmm: toHHMM(t),
+          src: b,
+          oddHint: b.odd>=20 ? '10x–20x' : '7x–12x',
+          tag: tagFor(b.odd),
+          score: (b.odd>=70?3:(b.odd>=30?2:(b.odd>=20?1.5:1))) // weight higher bases
+        });
+      }
+    }
+
+    // sort by score & time
+    cands.sort((a,b)=> b.score - a.score || a.hhmm.localeCompare(b.hhmm));
+
+    // merge near-duplicates within mergeWithin minutes
+    const keep=[];
+    const usedTimes=[];
+    function minDiff(a,b){
+      const aa=toMin(a), bb=toMin(b);
+      return Math.abs(aa-bb);
+    }
+    for(const c of cands){
+      const clash = usedTimes.some(t => minDiff(t, c.hhmm) <= mergeWithin);
+      if(!clash){
+        keep.push(c);
+        usedTimes.push(c.hhmm);
+      }
+      if(keep.length>=want) break;
+    }
+
+    // Render
+    out.innerHTML='';
+    keep.sort((a,b)=>a.hhmm.localeCompare(b.hhmm));
+    keep.forEach((c, i)=>{
+      const line = document.createElement('div');
+      line.className='sig';
+      line.innerHTML = `
+        <div class="left">
+          <div class="num">${String(i+1)}</div>
+          <div>
+            <div class="time">Signal ${i+1} – ${c.hhmm}</div>
+            <div class="odds">Expected: <b>${c.oddHint}</b> <span class="pill">from ${c.src.time} • ${c.src.odd.toFixed(2)}x</span></div>
+          </div>
+        </div>
+        <div class="right">
+          <span class="badge ${c.tag==='safe'?'safe':'mid'}">${c.tag==='safe'?'🟢 SAFE':'🟡 MID'}</span>
+        </div>
+      `;
+      out.appendChild(line);
+    });
+
+    if(keep.length===0){
+      out.innerHTML = `<div class="hint">No signals in the chosen hour. Try changing <b>Target hour</b> or <b>Gap Profile</b>.</div>`;
+    }
+  }
+
+  uploadBtn.addEventListener('click', ()=>{
+    const arr = parseData(txt.value);
+    if(arr.length===0){
+      err.textContent='⚠️ No valid rows found. Use "HH:MM ODD" per line.';
+      uploaded=false; genBtn.disabled=true; return;
+    }
+    bases = arr;
+    uploaded = true;
+    genBtn.disabled=false;
+    err.textContent='✅ Data uploaded. You can now Generate Signals.';
+  });
+
+  genBtn.addEventListener('click', generateSignals);
+
+  copyBtn.addEventListener('click', ()=>{
+    const rows = Array.from(document.querySelectorAll('.sig .time')).map(x=>x.textContent.trim());
+    const more = Array.from(document.querySelectorAll('.sig .odds')).map(x=>x.textContent.replace(/\s+/g,' ').trim());
+    const lines = rows.map((r,i)=> `${r} – ${more[i]}`);
+    if(!lines.length){ return; }
+    navigator.clipboard.writeText(lines.join('\n')).then(()=>{
+      copyBtn.textContent='✅ Copied';
+      setTimeout(()=>copyBtn.textContent='📋 Copy All',1200);
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
